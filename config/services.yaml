@@ -28,5 +28,11 @@ services:
             - '../src/App/Portfolio/Entrypoint/Http/Payload/'
         tags: ['controller.service_arguments']
 
+    App\App\Order\Entrypoint\Http\:
+        resource: '../src/App/Order/Entrypoint/Http/'
+        exclude:
+            - '../src/App/Order/Entrypoint/Http/Payload/'
+        tags: ['controller.service_arguments']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
