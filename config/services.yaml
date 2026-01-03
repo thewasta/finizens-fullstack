@@ -20,10 +20,12 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
-            - '../src/App/**/Entrypoint/Http/*Request.php'
+            - '../src/App/**/Entrypoint/Http/Payload/'
 
     App\App\Portfolio\Entrypoint\Http\:
         resource: '../src/App/Portfolio/Entrypoint/Http/'
+        exclude:
+            - '../src/App/Portfolio/Entrypoint/Http/Payload/'
         tags: ['controller.service_arguments']
 
     # add more service definitions when explicit configuration is needed

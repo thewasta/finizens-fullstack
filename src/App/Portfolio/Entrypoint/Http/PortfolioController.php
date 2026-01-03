@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace App\App\Portfolio\Entrypoint\Http;
 
+use App\App\Portfolio\Application\Service\PortfolioFinder;
 use App\App\Portfolio\Domain\Service\PortfolioCreator;
 use App\App\Portfolio\Domain\ValueObject\PortfolioId;
+use App\App\Portfolio\Entrypoint\Http\Payload\CreatePortfolioRequest;
+use App\App\Portfolio\Entrypoint\Http\Payload\PortfolioResponse;
 use App\Shared\Entrypoint\Http\BaseController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +18,7 @@ final class PortfolioController extends BaseController
 {
     public function __construct(
         private PortfolioCreator $portfolioCreator,
+        private PortfolioFinder $portfolioFinder,
         private ValidatorInterface $validator
     ) {}
 
@@ -47,7 +51,23 @@ final class PortfolioController extends BaseController
         return $this->responseEmpty();
     }
 
-    #[Route('/api/portfolios/{id}', methods: ['PATCH', 'POST', 'GET', 'DELETE'])]
+    #[Route('/api/portfolios/{id}', methods: ['GET'])]
+    public function get(int $id): Response
+    {
+        try {
+            $portfolio = $this->portfolioFinder->execute(PortfolioId::from($id));
+        } catch (\InvalidArgumentException) {
+            return $this->responseBadRequest(empty: true);
+        }
+
+        if ($portfolio === null) {
+            return $this->responseNotFound();
+        }
+
+        return $this->json(PortfolioResponse::fromDomain($portfolio)->toArray());
+    }
+
+    #[Route('/api/portfolios/{id}', methods: ['PATCH', 'POST', 'DELETE'])]
     public function methodNotAllowed(): Response
     {
         return $this->responseMethodNotAllowed();

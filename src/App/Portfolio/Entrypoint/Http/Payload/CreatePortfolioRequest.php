@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\App\Portfolio\Entrypoint\Http;
+namespace App\App\Portfolio\Entrypoint\Http\Payload;
 
 use Symfony\Component\Validator\Constraints as Assert;
 
