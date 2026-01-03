@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace App\App\Order\Entrypoint\Http;
 
+use App\App\Order\Domain\Service\OrderCompleter;
 use App\App\Order\Domain\Service\OrderCreator;
 use App\App\Order\Domain\ValueObject\OrderAllocationId;
 use App\App\Order\Domain\ValueObject\OrderId;
 use App\App\Order\Domain\ValueObject\OrderShares;
 use App\App\Order\Domain\ValueObject\OrderType;
+use App\App\Order\Entrypoint\Http\Payload\CompleteOrderRequest;
 use App\App\Order\Entrypoint\Http\Payload\CreateOrderRequest;
 use App\App\Portfolio\Domain\ValueObject\PortfolioId;
 use App\Shared\Entrypoint\Http\BaseController;
@@ -21,6 +23,7 @@ final class OrderController extends BaseController
 {
     public function __construct(
         private OrderCreator $orderCreator,
+        private OrderCompleter $orderCompleter,
         private ValidatorInterface $validator
     ) {}
 
@@ -58,8 +61,40 @@ final class OrderController extends BaseController
         return $this->responseEmpty(status: Response::HTTP_CREATED);
     }
 
-    #[Route('/api/orders', methods: ['PUT', 'PATCH', 'DELETE'])]
+    #[Route('/api/orders/{id}', methods: ['PATCH'])]
+    public function complete(Request $request, int $id): Response
+    {
+        try {
+            $requestData = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return $this->responseBadRequest(empty: true);
+        }
+
+        $completeRequest = CompleteOrderRequest::fromArray($requestData ?? []);
+
+        $violations = $this->validator->validate($completeRequest);
+
+        if (count($violations) > 0) {
+            return $this->responseBadRequest(empty: true);
+        }
+
+        try {
+            $this->orderCompleter->execute(OrderId::from($id));
+        } catch (RuntimeException $e) {
+            return $this->responseNotFound();
+        }
+
+        return $this->responseEmpty();
+    }
+
+    #[Route('/api/orders', methods: ['PUT', 'DELETE'])]
     public function methodNotAllowed(): Response
+    {
+        return $this->responseMethodNotAllowed();
+    }
+
+    #[Route('/api/orders/{id}', methods: ['DELETE'])]
+    public function deleteNotAllowed(): Response
     {
         return $this->responseMethodNotAllowed();
     }
