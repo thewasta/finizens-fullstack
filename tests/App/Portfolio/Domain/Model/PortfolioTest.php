@@ -50,4 +50,41 @@ final class PortfolioTest extends UnitTestCase
         $this->assertCount(1, $portfolio->allocations());
         $this->assertSame(2, $portfolio->allocations()[0]->id()->value());
     }
+
+    public function testDecreaseAllocationSharesReducesTargetAllocation(): void
+    {
+        $portfolio = Portfolio::create(
+            PortfolioId::from(1),
+            [
+                Allocation::create(AllocationId::from(1), AllocationShares::from(10)),
+                Allocation::create(AllocationId::from(2), AllocationShares::from(5)),
+            ]
+        );
+
+        $portfolio->decreaseAllocationShares(
+            AllocationId::from(1),
+            AllocationShares::from(3)
+        );
+
+        $this->assertSame(7, $portfolio->allocations()[0]->shares()->value());
+        $this->assertSame(5, $portfolio->allocations()[1]->shares()->value());
+    }
+
+    public function testDecreaseAllocationSharesThrowsExceptionWhenAllocationNotFound(): void
+    {
+        $portfolio = Portfolio::create(
+            PortfolioId::from(1),
+            [
+                Allocation::create(AllocationId::from(1), AllocationShares::from(10)),
+            ]
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Allocation not found in portfolio');
+
+        $portfolio->decreaseAllocationShares(
+            AllocationId::from(999),
+            AllocationShares::from(3)
+        );
+    }
 }

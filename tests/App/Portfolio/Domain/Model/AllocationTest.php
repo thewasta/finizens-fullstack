@@ -20,4 +20,39 @@ final class AllocationTest extends UnitTestCase
         $this->assertSame($id, $allocation->id());
         $this->assertSame($shares, $allocation->shares());
     }
+
+    public function testDecreaseSharesReturnsNewAllocationWithDecreasedValue(): void
+    {
+        $id = AllocationId::from(1);
+        $shares = AllocationShares::from(10);
+        $allocation = Allocation::create($id, $shares);
+
+        $decreasedAllocation = $allocation->decreaseShares(AllocationShares::from(3));
+
+        $this->assertSame($id, $decreasedAllocation->id());
+        $this->assertSame(7, $decreasedAllocation->shares()->value());
+    }
+
+    public function testDecreaseSharesThrowsExceptionWhenResultIsNegative(): void
+    {
+        $id = AllocationId::from(1);
+        $shares = AllocationShares::from(5);
+        $allocation = Allocation::create($id, $shares);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot decrease shares below zero');
+
+        $allocation->decreaseShares(AllocationShares::from(10));
+    }
+
+    public function testDecreaseSharesToZeroReturnsZeroAllocation(): void
+    {
+        $id = AllocationId::from(1);
+        $shares = AllocationShares::from(5);
+        $allocation = Allocation::create($id, $shares);
+
+        $decreasedAllocation = $allocation->decreaseShares(AllocationShares::from(5));
+
+        $this->assertSame(0, $decreasedAllocation->shares()->value());
+    }
 }

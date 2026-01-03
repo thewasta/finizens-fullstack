@@ -72,4 +72,10 @@ final class PortfolioController extends BaseController
     {
         return $this->responseMethodNotAllowed();
     }
+
+    #[Route('/portfolio', methods: ['GET'])]
+    public function dashboard(): Response
+    {
+        return $this->render('portfolio/dashboard.html.twig');
+    }
 }

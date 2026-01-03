@@ -27,4 +27,15 @@ final class Allocation
     {
         return $this->shares;
     }
+
+    public function decreaseShares(AllocationShares $sharesToDecrease): self
+    {
+        $newSharesValue = $this->shares->value() - $sharesToDecrease->value();
+
+        if ($newSharesValue < 0) {
+            throw new \InvalidArgumentException('Cannot decrease shares below zero');
+        }
+
+        return new self($this->id, AllocationShares::from($newSharesValue));
+    }
 }

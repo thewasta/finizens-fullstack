@@ -71,4 +71,50 @@ final readonly class MysqlOrderRepository implements OrderRepository
             OrderStatus::from($data['status'])
         );
     }
+
+    public function findAll(): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT * FROM ' . self::TABLE . ' ORDER BY id ASC'
+        );
+
+        $orders = [];
+        foreach ($rows as $data) {
+            $orders[] = Order::reconstitute(
+                OrderId::from($data['id']),
+                OrderType::from($data['type']),
+                OrderShares::from($data['shares']),
+                OrderAllocationId::from($data['allocation_id']),
+                PortfolioId::from($data['portfolio_id']),
+                OrderStatus::from($data['status'])
+            );
+        }
+
+        return $orders;
+    }
+
+    /**
+     * @return Order[]
+     */
+    public function findByStatus(OrderStatus $status): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT * FROM ' . self::TABLE . ' WHERE status = ? ORDER BY id ASC',
+            [$status->value()]
+        );
+
+        $orders = [];
+        foreach ($rows as $data) {
+            $orders[] = Order::reconstitute(
+                OrderId::from($data['id']),
+                OrderType::from($data['type']),
+                OrderShares::from($data['shares']),
+                OrderAllocationId::from($data['allocation_id']),
+                PortfolioId::from($data['portfolio_id']),
+                OrderStatus::from($data['status'])
+            );
+        }
+
+        return $orders;
+    }
 }
