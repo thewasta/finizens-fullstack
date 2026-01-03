@@ -48,7 +48,7 @@ final class SellOrderEndpointTest extends FunctionalTestCase
             ])
         );
 
-        $this->assertResponseStatusCodeSame(201);
+        $this->assertResponseStatusCodeSame(200);
     }
 
     public function testSellUnknownAllocationReturns404(): void

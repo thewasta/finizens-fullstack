@@ -44,10 +44,12 @@ final class OrderController extends BaseController
             return $this->responseBadRequest(empty: true);
         }
 
+        $orderType = OrderType::from($orderRequest->type);
+
         try {
             $this->orderCreator->execute(
                 OrderId::from($orderRequest->id),
-                OrderType::from($orderRequest->type),
+                $orderType,
                 OrderShares::from($orderRequest->shares),
                 OrderAllocationId::from($orderRequest->allocation),
                 PortfolioId::from($orderRequest->portfolio)
@@ -62,6 +64,10 @@ final class OrderController extends BaseController
             };
         } catch (\InvalidArgumentException) {
             return $this->responseBadRequest(empty: true);
+        }
+
+        if ($orderType->isSell()) {
+            return $this->responseEmpty();
         }
 
         return $this->responseEmpty(status: Response::HTTP_CREATED);
@@ -93,13 +99,13 @@ final class OrderController extends BaseController
         return $this->responseEmpty();
     }
 
-    #[Route('/api/orders', methods: ['PUT', 'DELETE'])]
+    #[Route('/api/orders', methods: ['PUT', 'DELETE', 'PATCH'])]
     public function methodNotAllowed(): Response
     {
         return $this->responseMethodNotAllowed();
     }
 
-    #[Route('/api/orders/{id}', methods: ['DELETE'])]
+    #[Route('/api/orders/{id}', methods: ['DELETE', 'POST', 'PUT'])]
     public function deleteNotAllowed(): Response
     {
         return $this->responseMethodNotAllowed();
