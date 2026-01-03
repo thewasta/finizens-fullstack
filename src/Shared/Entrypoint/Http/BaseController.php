@@ -19,8 +19,11 @@ abstract class BaseController extends AbstractController
         return new JsonResponse($data, JsonResponse::HTTP_CREATED);
     }
 
-    protected function responseBadRequest(string $message = ''): JsonResponse
+    protected function responseBadRequest(string $message = '', bool $empty = false): JsonResponse
     {
+        if ($empty) {
+            return new JsonResponse(null, JsonResponse::HTTP_BAD_REQUEST);
+        }
         return new JsonResponse(['error' => $message], JsonResponse::HTTP_BAD_REQUEST);
     }
 

@@ -58,10 +58,27 @@ src/Shared/                    # ONLY abstractions, NO entities
 ## Implementation Status
 
 - ✅ **Base Structure** - Completed (dependencies, directory structure, Shared VOs, base templates, tests)
-- ⏳ **Portfolio Feature** - Next (see `docs/PLAN_CREATE_PORTFOLIO.md`)
+- ✅ **Portfolio Feature** - Completed (PUT `/api/portfolios/{id}`, VOs, entities, repository, controller, tests)
 - ⏳ **Order Features** - Pending
 
 ## Development Guidelines
+
+### Symfony 8.0 Important Notes
+
+#### Routing Attributes
+**CRITICAL:** In Symfony 8.0, route attributes moved from `Annotation` to `Attribute` namespace.
+
+**Incorrect (Symfony < 8.0):**
+```php
+use Symfony\Component\Routing\Annotation\Route;
+```
+
+**Correct (Symfony 8.0+):**
+```php
+use Symfony\Component\Routing\Attribute\Route;
+```
+
+Using the wrong namespace will cause routes to not be registered, resulting in `NotFoundHttpException` even when the controller exists.
 
 ### Use the symfony-ddd-hexagonal Skill
 

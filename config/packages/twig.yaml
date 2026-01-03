@@ -2,7 +2,6 @@ twig:
     file_name_pattern: '*.twig'
     default_path: '%kernel.project_dir%/templates'
     strict_variables: true
-    exception_controller: null
 
 when@test:
     twig:
