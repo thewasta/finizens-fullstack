@@ -31,21 +31,21 @@ src/App/Portfolio/Domain/ValueObject/
 **Location:** `src/App/Portfolio/Domain/ValueObject/PortfolioId.php`
 
 Extends `IntValueObject` from Shared layer.
-- Factory method: `fromInt(int $id): self`
+- Factory method: `from(int $id): self`
 - Validation: ID must be positive (> 0)
 
 #### AllocationId
 **Location:** `src/App/Portfolio/Domain/ValueObject/AllocationId.php`
 
 Extends `IntValueObject` from Shared layer.
-- Factory method: `fromInt(int $id): self`
+- Factory method: `from(int $id): self`
 - Validation: ID must be positive (> 0)
 
 #### AllocationShares
 **Location:** `src/App/Portfolio/Domain/ValueObject/AllocationShares.php`
 
 Extends `IntValueObject` from Shared layer.
-- Factory method: `fromInt(int $shares): self`
+- Factory method: `from(int $shares): self`
 - Validation: Shares cannot be negative (>= 0)
 
 ---
@@ -203,8 +203,8 @@ final readonly class PortfolioCreator
     {
         return array_map(
             fn($allocation) => Allocation::create(
-                AllocationId::fromInt($allocation['id']),
-                AllocationShares::fromInt($allocation['shares'])
+                AllocationId::from($allocation['id']),
+                AllocationShares::from($allocation['shares'])
             ),
             $allocationsData
         );
@@ -273,8 +273,8 @@ final readonly class MysqlPortfolioRepository implements PortfolioRepository
 
         $allocations = array_map(
             fn($data) => Allocation::create(
-                AllocationId::fromInt($data['allocation_id']),
-                AllocationShares::fromInt($data['shares'])
+                AllocationId::from($data['allocation_id']),
+                AllocationShares::from($data['shares'])
             ),
             $allocationsData
         );
@@ -415,7 +415,7 @@ final class PortfolioController extends BaseController
 
         try {
             $this->portfolioCreator->execute(
-                PortfolioId::fromInt($id),
+                PortfolioId::from($id),
                 $portfolioRequest->allocations
             );
         } catch (\InvalidArgumentException) {
@@ -568,8 +568,8 @@ final class AllocationTest extends UnitTestCase
 {
     public function testCreateAllocation(): void
     {
-        $id = AllocationId::fromInt(1);
-        $shares = AllocationShares::fromInt(5);
+        $id = AllocationId::from(1);
+        $shares = AllocationShares::from(5);
 
         $allocation = Allocation::create($id, $shares);
 
@@ -598,15 +598,15 @@ final class PortfolioTest extends UnitTestCase
 {
     public function testCreatePortfolio(): void
     {
-        $portfolioId = PortfolioId::fromInt(1);
+        $portfolioId = PortfolioId::from(1);
         $allocations = [
             Allocation::create(
-                AllocationId::fromInt(1),
-                AllocationShares::fromInt(3)
+                AllocationId::from(1),
+                AllocationShares::from(3)
             ),
             Allocation::create(
-                AllocationId::fromInt(2),
-                AllocationShares::fromInt(4)
+                AllocationId::from(2),
+                AllocationShares::from(4)
             ),
         ];
 
@@ -619,14 +619,14 @@ final class PortfolioTest extends UnitTestCase
     public function testUpdateAllocations(): void
     {
         $portfolio = Portfolio::create(
-            PortfolioId::fromInt(1),
+            PortfolioId::from(1),
             [
-                Allocation::create(AllocationId::fromInt(1), AllocationShares::fromInt(3))
+                Allocation::create(AllocationId::from(1), AllocationShares::from(3))
             ]
         );
 
         $newAllocations = [
-            Allocation::create(AllocationId::fromInt(2), AllocationShares::fromInt(5))
+            Allocation::create(AllocationId::from(2), AllocationShares::from(5))
         ];
 
         $portfolio->updateAllocations($newAllocations);
