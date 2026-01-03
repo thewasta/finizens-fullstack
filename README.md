@@ -8,35 +8,44 @@ Symfony 8.0 DDD/Hexagonal Architecture project for investment portfolio and orde
 composer install
 ```
 
-## Docker MySQL
+## Quick Start
 
 ```bash
-# Start
-docker run -d --name finizens-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=password -e MYSQL_DATABASE=finizens mysql:8.0
-
-# Stop
-docker stop finizens-mysql && docker rm finizens-mysql
+make init
 ```
 
-## Database
+This will start MySQL, create databases (dev & test), run migrations, seed data, and start the server.
+
+### Manual Setup
 
 ```bash
-# Create database
-php bin/console doctrine:database:create
+# Start MySQL
+make up
 
-# Create test database
+# Create databases
+php bin/console doctrine:database:create
 php bin/console doctrine:database:create --env=test
 
 # Run migrations
 php bin/console doctrine:migrations:migrate
 php bin/console doctrine:migrations:migrate --env=test
-```
 
-## Run
+# Seed database
+php bin/console app:seed
 
-```bash
+# Start server
 php -S localhost:8000 -t public/
 ```
+
+### Stop MySQL
+
+```bash
+make down
+```
+
+## Application URL
+
+Frontend: http://localhost:8000/portfolio
 
 ## Test
 
