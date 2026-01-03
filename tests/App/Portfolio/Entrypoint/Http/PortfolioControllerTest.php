@@ -38,6 +38,48 @@ final class PortfolioControllerTest extends FunctionalTestCase
         $this->assertResponseStatusCodeSame(200);
     }
 
+    public function testGetPortfolioReturns200(): void
+    {
+        $client = $this->createClientWithoutDebug();
+
+        $client->request(
+            'PUT',
+            '/api/portfolios/1',
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode([
+                'allocations' => [
+                    ['id' => 1, 'shares' => 3],
+                    ['id' => 2, 'shares' => 4],
+                ]
+            ])
+        );
+
+        $client->request('GET', '/api/portfolios/1');
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJson($client->getResponse()->getContent());
+        $this->assertJsonStringEqualsJsonString(
+            json_encode([
+                'id' => 1,
+                'allocations' => [
+                    ['id' => 1, 'shares' => 3],
+                    ['id' => 2, 'shares' => 4],
+                ]
+            ]),
+            $client->getResponse()->getContent()
+        );
+    }
+
+    public function testGetNonExistentPortfolioReturns404(): void
+    {
+        $client = $this->createClientWithoutDebug();
+        $client->request('GET', '/api/portfolios/999');
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
     public function testCreatePortfolioWithMissingSharesReturns400(): void
     {
         $client = $this->createClientWithoutDebug();
@@ -71,14 +113,6 @@ final class PortfolioControllerTest extends FunctionalTestCase
     {
         $client = $this->createClientWithoutDebug();
         $client->request('POST', '/api/portfolios/1');
-
-        $this->assertResponseStatusCodeSame(405);
-    }
-
-    public function testGetMethodReturns405(): void
-    {
-        $client = $this->createClientWithoutDebug();
-        $client->request('GET', '/api/portfolios/1');
 
         $this->assertResponseStatusCodeSame(405);
     }
