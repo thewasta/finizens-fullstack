@@ -7,6 +7,7 @@ use App\App\Order\Domain\Model\Order;
 use App\App\Order\Domain\ValueObject\OrderAllocationId;
 use App\App\Order\Domain\ValueObject\OrderId;
 use App\App\Order\Domain\ValueObject\OrderShares;
+use App\App\Order\Domain\ValueObject\OrderStatus;
 use App\App\Order\Domain\ValueObject\OrderType;
 use App\App\Portfolio\Domain\ValueObject\PortfolioId;
 use App\Tests\Shared\Infrastructure\TestCase\UnitTestCase;
@@ -44,5 +45,37 @@ final class OrderTest extends UnitTestCase
         $this->assertSame(2, $order->id()->value());
         $this->assertSame('sell', $order->type()->value());
         $this->assertTrue($order->type()->isSell());
+    }
+
+    public function testCreatedOrderHasPendingStatus(): void
+    {
+        $order = Order::create(
+            OrderId::from(1),
+            OrderType::buy(),
+            OrderShares::from(3),
+            OrderAllocationId::from(1),
+            PortfolioId::from(1)
+        );
+
+        $this->assertTrue($order->status()->isPending());
+        $this->assertSame('pending', $order->status()->value());
+    }
+
+    public function testCompleteChangesStatusToCompleted(): void
+    {
+        $order = Order::create(
+            OrderId::from(1),
+            OrderType::buy(),
+            OrderShares::from(3),
+            OrderAllocationId::from(1),
+            PortfolioId::from(1)
+        );
+
+        $this->assertTrue($order->status()->isPending());
+
+        $order->complete();
+
+        $this->assertTrue($order->status()->isCompleted());
+        $this->assertSame('completed', $order->status()->value());
     }
 }
