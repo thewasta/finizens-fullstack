@@ -35,7 +35,7 @@ php bin/console doctrine:migrations:migrate --env=test
 ## Run
 
 ```bash
-php bin/console server:run
+php -S localhost:8000 -t public/
 ```
 
 ## Test
