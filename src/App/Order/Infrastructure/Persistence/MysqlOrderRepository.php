@@ -8,6 +8,7 @@ use App\App\Order\Domain\Repository\OrderRepository;
 use App\App\Order\Domain\ValueObject\OrderAllocationId;
 use App\App\Order\Domain\ValueObject\OrderId;
 use App\App\Order\Domain\ValueObject\OrderShares;
+use App\App\Order\Domain\ValueObject\OrderStatus;
 use App\App\Order\Domain\ValueObject\OrderType;
 use App\App\Portfolio\Domain\ValueObject\PortfolioId;
 use Doctrine\DBAL\Connection;
@@ -22,17 +23,32 @@ final readonly class MysqlOrderRepository implements OrderRepository
 
     public function save(Order $order): void
     {
-        $this->connection->insert(
-            self::TABLE,
-            [
-                'id' => $order->id()->value(),
-                'portfolio_id' => $order->portfolioId()->value(),
-                'allocation_id' => $order->allocationId()->value(),
-                'shares' => $order->shares()->value(),
-                'type' => $order->type()->value(),
-                'status' => 'pending',
-            ]
+        $existing = $this->connection->fetchOne(
+            'SELECT id FROM ' . self::TABLE . ' WHERE id = ?',
+            [$order->id()->value()]
         );
+
+        if ($existing !== false) {
+            $this->connection->update(
+                self::TABLE,
+                [
+                    'status' => $order->status()->value(),
+                ],
+                ['id' => $order->id()->value()]
+            );
+        } else {
+            $this->connection->insert(
+                self::TABLE,
+                [
+                    'id' => $order->id()->value(),
+                    'portfolio_id' => $order->portfolioId()->value(),
+                    'allocation_id' => $order->allocationId()->value(),
+                    'shares' => $order->shares()->value(),
+                    'type' => $order->type()->value(),
+                    'status' => $order->status()->value(),
+                ]
+            );
+        }
     }
 
     public function findById(OrderId $id): ?Order
@@ -46,12 +62,13 @@ final readonly class MysqlOrderRepository implements OrderRepository
             return null;
         }
 
-        return Order::create(
+        return Order::reconstitute(
             OrderId::from($data['id']),
             OrderType::from($data['type']),
             OrderShares::from($data['shares']),
             OrderAllocationId::from($data['allocation_id']),
-            PortfolioId::from($data['portfolio_id'])
+            PortfolioId::from($data['portfolio_id']),
+            OrderStatus::from($data['status'])
         );
     }
 }

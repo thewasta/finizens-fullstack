@@ -6,6 +6,7 @@ namespace App\App\Order\Domain\Model;
 use App\App\Order\Domain\ValueObject\OrderAllocationId;
 use App\App\Order\Domain\ValueObject\OrderId;
 use App\App\Order\Domain\ValueObject\OrderShares;
+use App\App\Order\Domain\ValueObject\OrderStatus;
 use App\App\Order\Domain\ValueObject\OrderType;
 use App\App\Portfolio\Domain\ValueObject\PortfolioId;
 
@@ -16,7 +17,8 @@ final class Order
         private readonly OrderType $type,
         private readonly OrderShares $shares,
         private readonly OrderAllocationId $allocationId,
-        private readonly PortfolioId $portfolioId
+        private readonly PortfolioId $portfolioId,
+        private OrderStatus $status
     ) {}
 
     public static function create(
@@ -26,7 +28,18 @@ final class Order
         OrderAllocationId $allocationId,
         PortfolioId $portfolioId
     ): self {
-        return new self($id, $type, $shares, $allocationId, $portfolioId);
+        return new self($id, $type, $shares, $allocationId, $portfolioId, OrderStatus::pending());
+    }
+
+    public static function reconstitute(
+        OrderId $id,
+        OrderType $type,
+        OrderShares $shares,
+        OrderAllocationId $allocationId,
+        PortfolioId $portfolioId,
+        OrderStatus $status
+    ): self {
+        return new self($id, $type, $shares, $allocationId, $portfolioId, $status);
     }
 
     public function id(): OrderId
@@ -52,5 +65,15 @@ final class Order
     public function portfolioId(): PortfolioId
     {
         return $this->portfolioId;
+    }
+
+    public function status(): OrderStatus
+    {
+        return $this->status;
+    }
+
+    public function complete(): void
+    {
+        $this->status = OrderStatus::completed();
     }
 }
