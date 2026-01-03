@@ -53,7 +53,13 @@ final class OrderController extends BaseController
                 PortfolioId::from($orderRequest->portfolio)
             );
         } catch (RuntimeException $e) {
-            return $this->responseNotFound();
+            $message = $e->getMessage();
+            return match($message) {
+                'Portfolio not found',
+                'Allocation not found' => $this->responseNotFound(),
+                'Insufficient allocation shares' => $this->responseServerError(),
+                default => $this->responseServerError()
+            };
         } catch (\InvalidArgumentException) {
             return $this->responseBadRequest(empty: true);
         }
