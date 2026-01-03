@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+namespace App\App\Order\Entrypoint\Http;
+
+use App\App\Order\Domain\Service\OrderCreator;
+use App\App\Order\Domain\ValueObject\OrderAllocationId;
+use App\App\Order\Domain\ValueObject\OrderId;
+use App\App\Order\Domain\ValueObject\OrderShares;
+use App\App\Order\Domain\ValueObject\OrderType;
+use App\App\Order\Entrypoint\Http\Payload\CreateOrderRequest;
+use App\App\Portfolio\Domain\ValueObject\PortfolioId;
+use App\Shared\Entrypoint\Http\BaseController;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+
+final class OrderController extends BaseController
+{
+    public function __construct(
+        private OrderCreator $orderCreator,
+        private ValidatorInterface $validator
+    ) {}
+
+    #[Route('/api/orders', methods: ['POST'])]
+    public function create(Request $request): Response
+    {
+        try {
+            $requestData = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return $this->responseBadRequest(empty: true);
+        }
+
+        $orderRequest = CreateOrderRequest::fromArray($requestData ?? []);
+
+        $violations = $this->validator->validate($orderRequest);
+
+        if (count($violations) > 0) {
+            return $this->responseBadRequest(empty: true);
+        }
+
+        try {
+            $this->orderCreator->execute(
+                OrderId::from($orderRequest->id),
+                OrderType::from($orderRequest->type),
+                OrderShares::from($orderRequest->shares),
+                OrderAllocationId::from($orderRequest->allocation),
+                PortfolioId::from($orderRequest->portfolio)
+            );
+        } catch (RuntimeException $e) {
+            return $this->responseNotFound();
+        } catch (\InvalidArgumentException) {
+            return $this->responseBadRequest(empty: true);
+        }
+
+        return $this->responseEmpty(status: Response::HTTP_CREATED);
+    }
+
+    #[Route('/api/orders', methods: ['PUT', 'PATCH', 'DELETE'])]
+    public function methodNotAllowed(): Response
+    {
+        return $this->responseMethodNotAllowed();
+    }
+}
