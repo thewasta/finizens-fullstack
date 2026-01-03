@@ -1,0 +1,245 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Portfolio Dashboard{% endblock %}
+
+{% block content %}
+<style>
+.dashboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+.dashboard h2 {
+    margin-bottom: 1rem;
+    color: #2c3e50;
+}
+
+.text-muted {
+    color: #6c757d;
+    font-size: 0.9em;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="dashboard">
+    <div>
+        <h2>Portfolio Allocations</h2>
+        <table id="allocations-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Shares</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="3">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div>
+        <h2>Pending Orders</h2>
+        <table id="orders-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Type</th>
+                    <th>Allocation</th>
+                    <th>Shares</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="5">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PORTFOLIO_ID = 1;
+const API_BASE = '';
+
+let orderIdCounter = 1000;
+function generateOrderId() {
+    return orderIdCounter++;
+}
+
+async function loadPortfolio() {
+    const response = await fetch(`${API_BASE}/api/portfolios/${PORTFOLIO_ID}`);
+    if (!response.ok) throw new Error('Failed to load portfolio');
+    return await response.json();
+}
+
+async function loadOrders() {
+    const response = await fetch(`${API_BASE}/api/orders`);
+    if (!response.ok) throw new Error('Failed to load orders');
+    const orders = await response.json();
+    return orders.filter(o => o.status === 'pending');
+}
+
+function buildPendingSellMap(orders) {
+    const pendingMap = new Map();
+    for (const order of orders) {
+        if (order.type === 'sell') {
+            const current = pendingMap.get(order.allocation) || 0;
+            pendingMap.set(order.allocation, current + order.shares);
+        }
+    }
+    return pendingMap;
+}
+
+async function sellAll(allocationId, shares) {
+    const response = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            id: generateOrderId(),
+            portfolio: PORTFOLIO_ID,
+            allocation: allocationId,
+            shares: shares,
+            type: 'sell'
+        })
+    });
+
+    if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to create sell order');
+    }
+    return response;
+}
+
+async function completeOrder(orderId) {
+    const response = await fetch(`${API_BASE}/api/orders/${orderId}`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status: 'completed'})
+    });
+
+    if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to complete order');
+    }
+    return response;
+}
+
+function renderAllocations(portfolio, pendingSellMap) {
+    const tbody = document.querySelector('#allocations-table tbody');
+
+    if (!portfolio.allocations || portfolio.allocations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">No allocations found</td></tr>';
+        return;
+    }
+
+    const activeAllocations = portfolio.allocations.filter(a => a.shares > 0);
+
+    if (activeAllocations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">No allocations found</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = activeAllocations.map(a => {
+        const pendingShares = pendingSellMap.get(a.id) || 0;
+        const availableShares = a.shares - pendingShares;
+        const hasPendingOrder = pendingShares > 0;
+        const canSell = availableShares > 0;
+
+        const sharesDisplay = a.shares + (pendingShares > 0 ? ` <span class="text-muted">(${pendingShares} pending)</span>` : '');
+        const buttonDisabled = !canSell ? 'disabled' : '';
+        const buttonText = hasPendingOrder ? 'Pending...' : 'Sell All';
+        const buttonTitle = hasPendingOrder ? 'Sell order already pending' : 'Sell all shares';
+
+        return `
+            <tr>
+                <td>${a.id}</td>
+                <td>${sharesDisplay}</td>
+                <td>
+                    <button
+                        class="btn btn-danger"
+                        ${buttonDisabled}
+                        onclick="handleSellAll(${a.id}, ${availableShares})"
+                        title="${buttonTitle}">
+                        ${buttonText}
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderOrders(orders) {
+    const tbody = document.querySelector('#orders-table tbody');
+    if (orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">No pending orders</td></tr>';
+        return;
+    }
+    tbody.innerHTML = orders.map(o => `
+        <tr>
+            <td>${o.id}</td>
+            <td>${o.type}</td>
+            <td>${o.allocation}</td>
+            <td>${o.shares}</td>
+            <td><button class="btn btn-success" onclick="handleComplete(${o.id})">Complete</button></td>
+        </tr>
+    `).join('');
+}
+
+async function handleSellAll(allocationId, shares) {
+    if (!confirm(`Sell all ${shares} shares from allocation ${allocationId}?`)) {
+        return;
+    }
+
+    try {
+        await sellAll(allocationId, shares);
+        showAlert('Sell order created successfully', 'success');
+        await refreshData();
+    } catch (e) {
+        showAlert('Error: ' + e.message, 'error');
+    }
+}
+
+async function handleComplete(orderId) {
+    if (!confirm(`Complete order ${orderId}?`)) {
+        return;
+    }
+
+    try {
+        await completeOrder(orderId);
+        showAlert('Order completed successfully', 'success');
+        await refreshData();
+    } catch (e) {
+        showAlert('Error: ' + e.message, 'error');
+    }
+}
+
+async function refreshData() {
+    try {
+        const [portfolio, orders] = await Promise.all([
+            loadPortfolio(),
+            loadOrders()
+        ]);
+        const pendingSellMap = buildPendingSellMap(orders);
+        renderAllocations(portfolio, pendingSellMap);
+        renderOrders(orders);
+    } catch (e) {
+        showAlert('Error loading data: ' + e.message, 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', refreshData);
+</script>
+{% endblock %}
