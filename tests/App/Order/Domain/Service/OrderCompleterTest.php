@@ -124,6 +124,10 @@ final class OrderCompleterTest extends UnitTestCase
             ->expects($this->never())
             ->method('save');
 
+        $this->portfolioRepository
+            ->expects($this->never())
+            ->method('findById');
+
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Order not found');
 
